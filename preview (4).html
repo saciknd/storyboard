@@ -1,0 +1,963 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StoryBoard Studio</title>
+
+<style>
+:root {
+  --bg: #10131c;
+  --panel: #191e2b;
+  --panel2: #202738;
+  --border: #30394d;
+  --text: #f3f5fa;
+  --muted: #9ca8bb;
+  --accent: #8b7cff;
+  --accent2: #6e61e8;
+  --danger: #e45f72;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+button, input, textarea, select {
+  font: inherit;
+}
+
+button {
+  border: 1px solid var(--border);
+  background: var(--panel2);
+  color: var(--text);
+  padding: 9px 13px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+button:hover { filter: brightness(1.2); }
+
+button.primary {
+  background: var(--accent2);
+  border-color: var(--accent2);
+}
+
+button.danger {
+  background: #492632;
+  border-color: #79404e;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  background: #171c29;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.brand {
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.app {
+  display: grid;
+  grid-template-columns: 210px minmax(300px, 1fr) 290px;
+  min-height: calc(100vh - 65px);
+}
+
+.sidebar, .inspector {
+  background: var(--panel);
+  padding: 18px;
+}
+
+.sidebar { border-right: 1px solid var(--border); }
+.inspector { border-left: 1px solid var(--border); }
+
+h2 {
+  font-size: 16px;
+  margin: 0 0 15px;
+}
+
+h3 {
+  font-size: 14px;
+  margin: 18px 0 10px;
+}
+
+.project-name {
+  width: 100%;
+  padding: 10px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+.sidebar button {
+  width: 100%;
+  margin-bottom: 9px;
+  text-align: left;
+}
+
+.small-note {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin-top: 18px;
+}
+
+main {
+  padding: 22px;
+  min-width: 0;
+}
+
+.board-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.board-heading h1 {
+  font-size: 21px;
+  margin: 0;
+}
+
+.scene-count {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.scene-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
+  cursor: grab;
+  transition: border-color .15s, transform .15s;
+}
+
+.scene-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.scene-card.selected {
+  border: 2px solid var(--accent);
+}
+
+.scene-card.dragging { opacity: .4; }
+
+.scene-image {
+  height: 145px;
+  background: #252d40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  overflow: hidden;
+}
+
+.scene-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.scene-content { padding: 13px; }
+
+.scene-number {
+  color: var(--accent);
+  font-size: 11px;
+  text-transform: uppercase;
+  font-weight: bold;
+  margin-bottom: 6px;
+}
+
+.scene-title-input {
+  display: block;
+  width: 100%;
+  padding: 5px 6px;
+  margin: 0 0 8px;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid transparent;
+  border-radius: 5px;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.scene-title-input:hover {
+  border-color: var(--border);
+}
+
+.scene-title-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: #111522;
+}
+
+.scene-description {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+  min-height: 38px;
+  white-space: pre-wrap;
+}
+
+.scene-meta {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.tag {
+  font-size: 10px;
+  color: #d5d0ff;
+  background: #302b52;
+  padding: 4px 7px;
+  border-radius: 20px;
+}
+
+.delete-scene {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 29px;
+  height: 29px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(20, 20, 30, .9);
+  color: white;
+  border: 1px solid #777;
+  font-size: 17px;
+  z-index: 2;
+}
+
+.empty-board {
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  padding: 50px 20px;
+  text-align: center;
+  color: var(--muted);
+  grid-column: 1 / -1;
+}
+
+.field {
+  margin-bottom: 14px;
+}
+
+.field label {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.field input, .field textarea, .field select {
+  width: 100%;
+  padding: 10px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+
+.field textarea {
+  resize: vertical;
+  min-height: 75px;
+}
+
+.inspector .hint {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.undo-bar {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #292e40;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 5px 25px #0008;
+  z-index: 10;
+}
+
+.undo-bar.visible { display: flex; }
+
+.file-input { display: none; }
+
+@media (max-width: 1000px) {
+  .app { grid-template-columns: 180px minmax(250px, 1fr); }
+  .inspector {
+    grid-column: 1 / -1;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+}
+
+@media (max-width: 650px) {
+  .app { display: flex; flex-direction: column; }
+  .sidebar, .inspector { border: 0; border-bottom: 1px solid var(--border); }
+  main { padding: 15px; }
+  .board { grid-template-columns: 1fr; }
+}
+
+@media print {
+  body { background: white; color: black; }
+  header, .sidebar, .inspector, .delete-scene,
+  .undo-bar, .board-heading button {
+    display: none !important;
+  }
+  .app { display: block; }
+  main { padding: 0; }
+  .board { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .scene-card {
+    background: white;
+    color: black;
+    border: 1px solid #aaa;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .scene-title-input {
+    color: black;
+    background: transparent;
+    border: 0;
+    padding: 5px 6px;
+  }
+  .scene-description { color: #333; }
+  .scene-image { background: #eee; }
+  .tag { color: black; background: #eee; }
+  .scene-number { color: #444; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="brand">🎬 StoryBoard Studio</div>
+  <div class="header-actions">
+    <button onclick="saveProjectFile()">Save Project</button>
+    <button onclick="openProjectFile()">Open Project</button>
+    <button onclick="exportJSON()">Export JSON</button>
+    <button class="primary" onclick="exportPDF()">Export PDF</button>
+  </div>
+</header>
+
+<div class="app">
+
+  <aside class="sidebar">
+    <h2>Project</h2>
+
+    <input
+      id="projectName"
+      class="project-name"
+      value="My Storyboard"
+      placeholder="Project name"
+      oninput="updateProjectName(this.value)"
+    >
+
+    <button class="primary" onclick="addScene()">＋ Add Scene</button>
+    <button onclick="sortScenes()">Sort Scenes</button>
+    <button onclick="clearSelection()">Clear Selection</button>
+
+    <h3>Project Files</h3>
+    <button onclick="saveProjectFile()">Save .storyboard</button>
+    <button onclick="openProjectFile()">Open .storyboard</button>
+
+    <input
+      type="file"
+      id="projectFile"
+      class="file-input"
+      accept=".storyboard,.json,application/json"
+      onchange="loadProjectFile(event)"
+    >
+
+    <h3>About</h3>
+    <div class="small-note">
+      Your storyboard automatically saves in this browser.
+
+      <br><br>
+      Save Project creates a portable project file that you can open again later.
+
+      <br><br>
+      Export PDF opens the print window. Choose "Save as PDF" to create a PDF file.
+    </div>
+  </aside>
+
+  <main>
+    <div class="board-heading">
+      <h1 id="boardTitle">My Storyboard</h1>
+      <span class="scene-count" id="sceneCount">0 scenes</span>
+    </div>
+
+    <div class="board" id="board"></div>
+  </main>
+
+  <aside class="inspector">
+    <h2>Scene Editor</h2>
+    <div id="editor">
+      <p class="hint">Select a scene to edit its details.</p>
+    </div>
+  </aside>
+
+</div>
+
+<div class="undo-bar" id="undoBar">
+  <span>Scene deleted</span>
+  <button onclick="undoDelete()">Undo</button>
+</div>
+
+<script>
+let project = {
+  name: "My Storyboard",
+  scenes: []
+};
+
+let selectedId = null;
+let deletedScene = null;
+let deletedIndex = null;
+let draggedId = null;
+
+function createId() {
+  return "scene-" + Date.now() + "-" +
+    Math.random().toString(36).slice(2, 8);
+}
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+function updateProjectName(value) {
+  project.name = value;
+  document.getElementById("boardTitle").textContent =
+    value || "Untitled Storyboard";
+  saveLocal();
+}
+
+function saveLocal() {
+  try {
+    localStorage.setItem("storyboardStudioProject", JSON.stringify(project));
+  } catch (error) {
+    console.warn("Could not save project locally:", error);
+  }
+}
+
+function loadLocal() {
+  try {
+    const saved = localStorage.getItem("storyboardStudioProject");
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed && Array.isArray(parsed.scenes)) {
+        project = parsed;
+      }
+    }
+  } catch (error) {
+    console.warn("Could not load saved project:", error);
+  }
+
+  document.getElementById("projectName").value = project.name || "";
+  document.getElementById("boardTitle").textContent =
+    project.name || "Untitled Storyboard";
+
+  renderAll();
+}
+
+function addScene() {
+  const scene = {
+    id: createId(),
+    title: "New Scene",
+    description: "",
+    camera: "",
+    characters: "",
+    dialogue: "",
+    notes: "",
+    image: ""
+  };
+
+  project.scenes.push(scene);
+  selectedId = scene.id;
+  saveLocal();
+  renderAll();
+}
+
+function findScene(id) {
+  return project.scenes.find(scene => scene.id === id);
+}
+
+function selectScene(id) {
+  selectedId = id;
+  renderAll();
+}
+
+function selectTitleScene(id) {
+  selectedId = id;
+  renderEditor();
+  renderBoardSelection();
+}
+
+function renderBoardSelection() {
+  document.querySelectorAll(".scene-card").forEach(card => {
+    card.classList.toggle("selected", card.dataset.id === selectedId);
+  });
+}
+
+function editSceneTitle(id, value) {
+  const scene = findScene(id);
+  if (!scene) return;
+
+  scene.title = value;
+  saveLocal();
+}
+
+function deleteScene(id) {
+  const index = project.scenes.findIndex(scene => scene.id === id);
+  if (index === -1) return;
+
+  deletedScene = project.scenes[index];
+  deletedIndex = index;
+
+  project.scenes.splice(index, 1);
+
+  if (selectedId === id) selectedId = null;
+
+  saveLocal();
+  renderAll();
+
+  document.getElementById("undoBar").classList.add("visible");
+}
+
+function undoDelete() {
+  if (!deletedScene) return;
+
+  project.scenes.splice(deletedIndex, 0, deletedScene);
+  selectedId = deletedScene.id;
+
+  deletedScene = null;
+  deletedIndex = null;
+
+  document.getElementById("undoBar").classList.remove("visible");
+
+  saveLocal();
+  renderAll();
+}
+
+function duplicateScene(id) {
+  const original = findScene(id);
+  if (!original) return;
+
+  const copy = {
+    ...original,
+    id: createId(),
+    title: original.title + " Copy"
+  };
+
+  const index = project.scenes.findIndex(scene => scene.id === id);
+  project.scenes.splice(index + 1, 0, copy);
+
+  selectedId = copy.id;
+  saveLocal();
+  renderAll();
+}
+
+function sortScenes() {
+  project.scenes.sort((a, b) =>
+    a.title.localeCompare(b.title)
+  );
+
+  saveLocal();
+  renderAll();
+}
+
+function clearSelection() {
+  selectedId = null;
+  renderAll();
+}
+
+function renderAll() {
+  renderBoard();
+  renderEditor();
+
+  document.getElementById("sceneCount").textContent =
+    project.scenes.length + (project.scenes.length === 1 ? " scene" : " scenes");
+
+  document.getElementById("boardTitle").textContent =
+    project.name || "Untitled Storyboard";
+}
+
+function renderBoard() {
+  const board = document.getElementById("board");
+
+  if (project.scenes.length === 0) {
+    board.innerHTML = `
+      <div class="empty-board">
+        <h2>Your storyboard is empty</h2>
+        <p>Click "Add Scene" to create your first scene.</p>
+      </div>
+    `;
+    return;
+  }
+
+  board.innerHTML = project.scenes.map((scene, index) => `
+    <article
+      class="scene-card ${scene.id === selectedId ? "selected" : ""}"
+      data-id="${escapeHTML(scene.id)}"
+      draggable="true"
+      onclick="selectScene('${scene.id}')"
+      ondragstart="dragStart(event, '${scene.id}')"
+      ondragover="dragOver(event)"
+      ondrop="dropScene(event, '${scene.id}')"
+      ondragend="dragEnd()"
+    >
+      <button
+        class="delete-scene"
+        title="Delete scene"
+        onclick="event.stopPropagation(); deleteScene('${scene.id}')"
+      >×</button>
+
+      <div class="scene-image">
+        ${
+          scene.image
+            ? `<img src="${scene.image}" alt="Scene image">`
+            : "No image added"
+        }
+      </div>
+
+      <div class="scene-content">
+        <div class="scene-number">Scene ${index + 1}</div>
+
+        <input
+          class="scene-title-input"
+          type="text"
+          value="${escapeHTML(scene.title)}"
+          aria-label="Edit scene title"
+          draggable="false"
+          onclick="event.stopPropagation()"
+          onmousedown="event.stopPropagation()"
+          ondragstart="event.preventDefault()"
+          onfocus="selectTitleScene('${scene.id}')"
+          oninput="editSceneTitle('${scene.id}', this.value)"
+        >
+
+        <div class="scene-description">
+          ${escapeHTML(scene.description || "Add a scene description...")}
+        </div>
+
+        <div class="scene-meta">
+          ${scene.camera ? `<span class="tag">${escapeHTML(scene.camera)}</span>` : ""}
+          ${scene.characters ? `<span class="tag">${escapeHTML(scene.characters)}</span>` : ""}
+        </div>
+      </div>
+    </article>
+  `).join("");
+}
+
+function renderEditor() {
+  const editor = document.getElementById("editor");
+  const scene = findScene(selectedId);
+
+  if (!scene) {
+    editor.innerHTML = `<p class="hint">Select a scene to edit its details. You can also click directly on a scene title to change it.</p>`;
+    return;
+  }
+
+  editor.innerHTML = `
+    <div class="field">
+      <label>Scene Title</label>
+      <input
+        value="${escapeHTML(scene.title)}"
+        oninput="updateScene('${scene.id}', 'title', this.value)"
+      >
+    </div>
+
+    <div class="field">
+      <label>Description</label>
+      <textarea
+        oninput="updateScene('${scene.id}', 'description', this.value)"
+      >${escapeHTML(scene.description)}</textarea>
+    </div>
+
+    <div class="field">
+      <label>Camera / Shot Type</label>
+      <input
+        value="${escapeHTML(scene.camera)}"
+        placeholder="e.g. Wide shot, Close-up"
+        oninput="updateScene('${scene.id}', 'camera', this.value)"
+      >
+    </div>
+
+    <div class="field">
+      <label>Characters</label>
+      <input
+        value="${escapeHTML(scene.characters)}"
+        placeholder="Who is in this scene?"
+        oninput="updateScene('${scene.id}', 'characters', this.value)"
+      >
+    </div>
+
+    <div class="field">
+      <label>Dialogue</label>
+      <textarea
+        oninput="updateScene('${scene.id}', 'dialogue', this.value)"
+      >${escapeHTML(scene.dialogue)}</textarea>
+    </div>
+
+    <div class="field">
+      <label>Production Notes</label>
+      <textarea
+        oninput="updateScene('${scene.id}', 'notes', this.value)"
+      >${escapeHTML(scene.notes)}</textarea>
+    </div>
+
+    <div class="field">
+      <label>Scene Image</label>
+      <input
+        type="file"
+        accept="image/*"
+        onchange="uploadImage(event, '${scene.id}')"
+      >
+    </div>
+
+    ${scene.image ? `
+      <button class="danger" onclick="removeImage('${scene.id}')">
+        Remove Image
+      </button>
+    ` : ""}
+
+    <div style="height:12px"></div>
+
+    <button onclick="duplicateScene('${scene.id}')">
+      Duplicate Scene
+    </button>
+  `;
+}
+
+function updateScene(id, field, value) {
+  const scene = findScene(id);
+  if (!scene) return;
+
+  scene[field] = value;
+  saveLocal();
+
+  if (field === "title") {
+    const titleInput = document.querySelector(
+      `.scene-card[data-id="${CSS.escape(id)}"] .scene-title-input`
+    );
+    if (titleInput && titleInput.value !== value) {
+      titleInput.value = value;
+    }
+  }
+
+  if (field === "description" || field === "camera" || field === "characters") {
+    renderBoard();
+  }
+}
+
+function uploadImage(event, id) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    alert("Please choose an image file.");
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = function(e) {
+    const scene = findScene(id);
+    if (!scene) return;
+
+    scene.image = e.target.result;
+    saveLocal();
+    renderAll();
+  };
+
+  reader.readAsDataURL(file);
+}
+
+function removeImage(id) {
+  const scene = findScene(id);
+  if (!scene) return;
+
+  scene.image = "";
+  saveLocal();
+  renderAll();
+}
+
+function dragStart(event, id) {
+  draggedId = id;
+  event.dataTransfer.effectAllowed = "move";
+  event.dataTransfer.setData("text/plain", id);
+  event.currentTarget.classList.add("dragging");
+}
+
+function dragOver(event) {
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "move";
+}
+
+function dropScene(event, targetId) {
+  event.preventDefault();
+
+  const sourceId = draggedId || event.dataTransfer.getData("text/plain");
+  if (!sourceId || sourceId === targetId) return;
+
+  const sourceIndex = project.scenes.findIndex(s => s.id === sourceId);
+  const targetIndex = project.scenes.findIndex(s => s.id === targetId);
+
+  if (sourceIndex === -1 || targetIndex === -1) return;
+
+  const [moved] = project.scenes.splice(sourceIndex, 1);
+  project.scenes.splice(targetIndex, 0, moved);
+
+  saveLocal();
+  renderAll();
+}
+
+function dragEnd() {
+  draggedId = null;
+  document.querySelectorAll(".scene-card").forEach(card => {
+    card.classList.remove("dragging");
+  });
+}
+
+function downloadFile(content, filename, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  URL.revokeObjectURL(url);
+}
+
+function safeFilename(name) {
+  return (name || "storyboard")
+    .replace(/[\\/:*?"<>|]/g, "_")
+    .trim() || "storyboard";
+}
+
+function saveProjectFile() {
+  const filename = safeFilename(project.name) + ".storyboard";
+
+  downloadFile(
+    JSON.stringify(project, null, 2),
+    filename,
+    "application/json"
+  );
+}
+
+function exportJSON() {
+  const filename = safeFilename(project.name) + ".json";
+
+  downloadFile(
+    JSON.stringify(project, null, 2),
+    filename,
+    "application/json"
+  );
+}
+
+function openProjectFile() {
+  document.getElementById("projectFile").click();
+}
+
+function loadProjectFile(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+
+  reader.onload = function(e) {
+    try {
+      const imported = JSON.parse(e.target.result);
+
+      if (!imported || !Array.isArray(imported.scenes)) {
+        throw new Error("Invalid storyboard file");
+      }
+
+      project = {
+        name: imported.name || "Imported Storyboard",
+        scenes: imported.scenes.map(scene => ({
+          id: scene.id || createId(),
+          title: scene.title || "Untitled Scene",
+          description: scene.description || "",
+          camera: scene.camera || "",
+          characters: scene.characters || "",
+          dialogue: scene.dialogue || "",
+          notes: scene.notes || "",
+          image: scene.image || ""
+        }))
+      };
+
+      selectedId = null;
+      saveLocal();
+
+      document.getElementById("projectName").value = project.name;
+      renderAll();
+
+      alert("Storyboard opened successfully!");
+    } catch (error) {
+      alert("This file could not be opened. Please choose a valid .storyboard or .json file.");
+    }
+
+    event.target.value = "";
+  };
+
+  reader.readAsText(file);
+}
+
+function exportPDF() {
+  window.print();
+}
+
+loadLocal();
+</script>
+
+</body>
+</html>
